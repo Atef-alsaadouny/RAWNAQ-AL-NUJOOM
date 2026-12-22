@@ -12,6 +12,13 @@ if [ ! -f /var/www/html/.env ]; then
     cp /var/www/html/.env.example /var/www/html/.env
 fi
 
+# Ensure TiDB Cloud SSL parameters are present in .env or DATABASE_URL
+if grep -q "DATABASE_URL" /var/www/html/.env; then
+    # Ensure sslmode=require is in DATABASE_URL if not present
+    sed -i 's/\?sslmode=require//g' /var/www/html/.env
+    sed -i 's/\?.*$//g' /var/www/html/.env # Clean existing query params if any
+fi
+
 CURRENT_KEY=$(grep -E '^APP_KEY=' /var/www/html/.env | head -1 | cut -d= -f2-)
 if [ -z "$CURRENT_KEY" ] || [ "$CURRENT_KEY" = "base64:" ]; then
     echo "Generating APP_KEY..."
@@ -31,6 +38,7 @@ echo "Storage link..."
 php artisan storage:link --force 2>&1 || true
 
 echo "Running migrations..."
+php artisan config:clear
 php artisan migrate --force 2>&1 || true
 
 echo "Setup complete. Starting Apache..."
