@@ -27,15 +27,19 @@ class HomeController extends Controller
                 ->first();
         }
 
-        $business = Business::where('is_active', true)->first();
+        $business = Business::first();
 
         $services = $business
             ? Service::where('business_id', $business->id)->where('is_active', true)->orderBy('sort_order')->take(6)->get()
-            : collect();
+            : Service::where('is_active', true)->orderBy('sort_order')->take(6)->get();
+
+        if ($services->isEmpty()) {
+            $services = Service::take(6)->get();
+        }
 
         $packages = $business
             ? Package::where('business_id', $business->id)->where('is_active', true)->with('services')->orderBy('sort_order')->take(3)->get()
-            : collect();
+            : Package::where('is_active', true)->with('services')->orderBy('sort_order')->take(3)->get();
 
         $testimonials = Rating::where('rating', '>=', 4)
             ->whereNotNull('comment')
@@ -56,14 +60,18 @@ class HomeController extends Controller
      */
     public function services()
     {
-        $business = Business::where('is_active', true)->first();
+        $business = Business::first();
         $services = $business
             ? Service::where('business_id', $business->id)->where('is_active', true)->orderBy('sort_order')->get()
-            : collect();
+            : Service::where('is_active', true)->orderBy('sort_order')->get();
+
+        if ($services->isEmpty()) {
+            $services = Service::all();
+        }
 
         $packages = $business
             ? Package::where('business_id', $business->id)->where('is_active', true)->with('services')->orderBy('sort_order')->get()
-            : collect();
+            : Package::where('is_active', true)->with('services')->orderBy('sort_order')->get();
 
         $categories = $services->groupBy('category')->sortKeys();
 
